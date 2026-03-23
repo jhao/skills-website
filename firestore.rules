@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.email == "haojinhj@gmail.com" && request.auth.token.email_verified == true;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !('field' in request.resource.data) ||
+             (request.resource.data[field] is string &&
+              request.resource.data[field].size() >= minLen &&
+              request.resource.data[field].size() <= maxLen);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidSkill() {
+      return hasRequiredFields(['name', 'description', 'authorUid', 'createdAt', 'updatedAt']) &&
+             validStringLength('name', 1, 100) &&
+             validStringLength('description', 1, 100000) &&
+             request.resource.data.authorUid == request.auth.uid &&
+             request.resource.data.createdAt is timestamp &&
+             request.resource.data.updatedAt is timestamp &&
+             (!('installCommand' in request.resource.data) || (request.resource.data.installCommand is string && request.resource.data.installCommand.size() <= 500)) &&
+             (!('tags' in request.resource.data) || (request.resource.data.tags is list && request.resource.data.tags.size() <= 20)) &&
+             (!('coverImage' in request.resource.data) || (request.resource.data.coverImage is string && request.resource.data.coverImage.size() <= 1048576)); // 1MB limit for base64 image
+    }
+
+    function isValidSkillUpdate() {
+      return hasRequiredFields(['name', 'description', 'authorUid', 'createdAt', 'updatedAt']) &&
+             validStringLength('name', 1, 100) &&
+             validStringLength('description', 1, 100000) &&
+             request.resource.data.authorUid == resource.data.authorUid &&
+             request.resource.data.createdAt == resource.data.createdAt &&
+             request.resource.data.updatedAt is timestamp &&
+             (!('installCommand' in request.resource.data) || (request.resource.data.installCommand is string && request.resource.data.installCommand.size() <= 500)) &&
+             (!('tags' in request.resource.data) || (request.resource.data.tags is list && request.resource.data.tags.size() <= 20)) &&
+             (!('coverImage' in request.resource.data) || (request.resource.data.coverImage is string && request.resource.data.coverImage.size() <= 1048576));
+    }
+
+    function isValidSkillFile() {
+      return hasRequiredFields(['path', 'content', 'createdAt']) &&
+             validStringLength('path', 1, 500) &&
+             validStringLength('content', 0, 1048576) && // 1MB limit for file content
+             request.resource.data.createdAt is timestamp &&
+             (!('language' in request.resource.data) || (request.resource.data.language is string && request.resource.data.language.size() <= 50));
+    }
+
+    function isValidSkillFileUpdate() {
+      return hasRequiredFields(['path', 'content', 'createdAt']) &&
+             validStringLength('path', 1, 500) &&
+             validStringLength('content', 0, 1048576) &&
+             request.resource.data.createdAt == resource.data.createdAt &&
+             (!('language' in request.resource.data) || (request.resource.data.language is string && request.resource.data.language.size() <= 50));
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+    match /skills/{skillId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidSkill();
+      allow update: if isAdmin() && isValidSkillUpdate();
+      allow delete: if isAdmin();
+
+      match /files/{fileId} {
+        allow read: if true;
+        allow create: if isAdmin() && isValidSkillFile();
+        allow update: if isAdmin() && isValidSkillFileUpdate();
+        allow delete: if isAdmin();
+      }
+    }
+  }
+}

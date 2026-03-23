@@ -1,0 +1,42 @@
+{
+  "entities": {
+    "Skill": {
+      "title": "Skill",
+      "description": "A skill package containing code and instructions.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "The name of the skill." },
+        "description": { "type": "string", "description": "Markdown description of the skill." },
+        "authorUid": { "type": "string", "description": "The UID of the author." },
+        "createdAt": { "type": "timestamp", "description": "When the skill was created." },
+        "updatedAt": { "type": "timestamp", "description": "When the skill was last updated." },
+        "installCommand": { "type": "string", "description": "Command to install or run the skill." },
+        "tags": { "type": "array", "items": { "type": "string" }, "description": "Tags for the skill." },
+        "coverImage": { "type": "string", "description": "Base64 encoded image or URL for the cover." }
+      },
+      "required": ["name", "description", "authorUid", "createdAt", "updatedAt"]
+    },
+    "SkillFile": {
+      "title": "SkillFile",
+      "description": "A file within a skill.",
+      "type": "object",
+      "properties": {
+        "path": { "type": "string", "description": "The relative path of the file (e.g., src/main.py)." },
+        "content": { "type": "string", "description": "The content of the file." },
+        "language": { "type": "string", "description": "The programming language for syntax highlighting." },
+        "createdAt": { "type": "timestamp", "description": "When the file was created." }
+      },
+      "required": ["path", "content", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/skills/{skillId}": {
+      "schema": { "$ref": "#/entities/Skill" },
+      "description": "Stores all skills."
+    },
+    "/skills/{skillId}/files/{fileId}": {
+      "schema": { "$ref": "#/entities/SkillFile" },
+      "description": "Stores files for a specific skill."
+    }
+  }
+}

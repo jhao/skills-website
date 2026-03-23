@@ -1,0 +1,5 @@
+{
+  "name": "SkillShare",
+  "description": "A platform to share, discover, and generate reusable code skills with AI. Supports ZIP uploads, syntax highlighting, and one-click installs.",
+  "requestFramePermissions": []
+}
